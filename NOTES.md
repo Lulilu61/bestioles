@@ -11,7 +11,7 @@
 **Dépendances avec une balise `<version>` :** 0
 
 **Origine des versions :** les dépendances héritent leur version du parent
-`spring-boot-starter-parent` (4.2.0), qui ...
+`spring-boot-starter-parent` (4.2.0), qui hérite lui-même de spring-boot-dependencies, dont le bloc <dependencyManagement> fixe une version pour chaque dépendance Spring Boot.
 
 ## Étape 4 : Test généré
 **Prédiction :** la commande ./mvnw.cmd verify va vérifier les dépendances.
@@ -20,7 +20,7 @@
 ```
 Tests run: 1, Failures: 0, Errors: 0, Skipped: 0
 
- BUILD SUCCESS
+[INFO] BUILD SUCCESS
 [INFO] ------------------------------------------------------------------------
 [INFO] Total time:  22.811 s
 [INFO] Finished at: 2026-12-02T11:55:49+01:00
@@ -51,7 +51,7 @@ curl.exe localhost:8080/actuator/health
    curl.exe "localhost:8080/hello?name="
    ```
 **Prédiction :**
-On va obtenir successiment :
+On va obtenir successivement :
 - Bonjour Lea !
 - Bonjour monde !
 - Bonjour monde !
@@ -65,9 +65,9 @@ On va obtenir successiment :
 
 ## Étape 9 : DevTools
 
-**Observation :** Après avoir remplacé "Bonjour" par "Salut" et enregistré, `/hello` renvoit toujours "Bonjour" 
+**Observation :** Après avoir remplacé "Bonjour" par "Salut" et enregistré, `/hello` renvoie toujours "Bonjour" 
 
-Après `./mvnw.cmd compile`
+Après `./mvnw.cmd compile` DevTools a redémarré l'application et /hello renvoie "Salut". Le redémarrage est aussi plus rapide que le premier démarrage (0,38 s contre 3,4 s) car DevTools garde les bibliothèques en mémoire et ne recharge que mes classes.
 
 **Ligne de redémarrage :**
 ``Started BestiolesApplication in 0.38 seconds (process running for 55.983)``
@@ -84,5 +84,13 @@ Après `./mvnw.cmd compile`
 Spring ne va pas trouver HelloController qui est dans un autre sous-package que BestiolesApplication, il ne remonte pas dans le package parent donc on va récupérer une erreur 404.
 
 **Résultat :**
-``"status":404,"error":"Not Found"``
+``HTTP/1.1 404``
+``{"timestamp":"2026-12-02T14:20:53.644Z","status":404,"error":"Not Found","trace":"org.springframework.web.servlet.resource.NoResourceFoundException: No static resource hello for request '/hello'.\r\n\tat org.springframework.web.servlet.resource.ResourceHttpRequestHandler.handleRequest(ResourceHttpRequestHandler.java:527)\r\n\tat org.springframework.web.servlet.mvc.HttpRequestHandlerAdapter.handle(HttpRequestHandlerAdapter.java:50)\r\n\tat org.springframework.web.servlet.DispatcherServlet.doDispatch(DispatcherServlet.java:963)\r\n\tat org.springframework.web.servlet.DispatcherServlet.doService(DispatcherServlet.java:866)\r\n\tat org.springframework.web.servlet.FrameworkServlet.processRequest(FrameworkServlet.java:1001)\r\n\tat org.springframework.web.servlet.FrameworkServlet.doGet(FrameworkServlet.java:890)\r\n\tat jakarta.servlet.http.HttpServlet.service(HttpServlet.java:622)\r\n\tat org.springframework.web.servlet.FrameworkServlet.service(FrameworkServlet.java:872)\r\n\tat jakarta.servlet.http.HttpServlet.service(HttpServlet.java:710)\r\n\tat org.apache.catalina.core.ApplicationFilterChain.doFilter(ApplicationFilterChain.java:132)\r\n\tat org.apache.tomcat.websocket.server.WsFilter.doFilter(WsFilter.java:59)\r\n\tat org.apache.catalina.core.ApplicationFilterChain.doFilter(ApplicationFilterChain.java:111)\r\n\tat org.springframework.web.filter.RequestContextFilter.doFilterInternal(RequestContextFilter.java:100)\r\n\tat org.springframework.web.filter.OncePerRequestFilter.doFilter(OncePerRequestFilter.java:116)\r\n\tat org.apache.catalina.core.ApplicationFilterChain.doFilter(ApplicationFilterChain.java:111)\r\n\tat org.springframework.web.filter.FormContentFilter.doFilterInternal(FormContentFilter.java:93)\r\n\tat org.springframework.web.filter.OncePerRequestFilter.doFilter(OncePerRequestFilter.java:116)\r\n\tat org.apache.catalina.core.ApplicationFilterChain.doFilter(ApplicationFilterChain.java:111)\r\n\tat org.springframework.web.filter.ServerHttpObservationFilter.doFilterInternal(ServerHttpObservationFilter.java:113)\r\n\tat org.springframework.web.filter.OncePerRequestFilter.doFilter(OncePerRequestFilter.java:116)\r\n\tat org.apache.catalina.core.ApplicationFilterChain.doFilter(ApplicationFilterChain.java:111)\r\n\tat org.springframework.web.filter.CharacterEncodingFilter.doFilterInternal(CharacterEncodingFilter.java:199)\r\n\tat org.springframework.web.filter.OncePerRequestFilter.doFilter(OncePerRequestFilter.java:116)\r\n\tat org.apache.catalina.core.ApplicationFilterChain.doFilter(ApplicationFilterChain.java:111)\r\n\tat org.apache.catalina.core.StandardWrapperValve.invoke(StandardWrapperValve.java:164)\r\n\tat org.apache.catalina.core.StandardContextValve.invoke(StandardContextValve.java:77)\r\n\tat org.apache.catalina.authenticator.AuthenticatorBase.invoke(AuthenticatorBase.java:540)\r\n\tat org.apache.catalina.core.StandardHostValve.invoke(StandardHostValve.java:115)\r\n\tat org.apache.catalina.valves.ErrorReportValve.invoke(ErrorReportValve.java:86)\r\n\tat org.apache.catalina.core.StandardEngineValve.invoke(StandardEngineValve.java:71)\r\n\tat org.apache.catalina.connector.CoyoteAdapter.service(CoyoteAdapter.java:347)\r\n\tat org.apache.coyote.http11.Http11Processor.service(Http11Processor.java:411)\r\n\tat org.apache.coyote.AbstractProcessorLight.process(AbstractProcessorLight.java:71)\r\n\tat org.apache.coyote.AbstractProtocol$ConnectionHandler.process(AbstractProtocol.java:1308)\r\n\tat org.apache.tomcat.util.net.NioEndpoint$SocketProcessor.doRun(NioEndpoint.java:2202)\r\n\tat org.apache.tomcat.util.net.SocketProcessorBase.run(SocketProcessorBase.java:74)\r\n\tat org.apache.tomcat.util.threads.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:947)\r\n\tat org.apache.tomcat.util.threads.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:481)\r\n\tat org.apache.tomcat.util.threads.TaskThread$WrappingRunnable.run(TaskThread.java:74)\r\n\tat java.base/java.lang.Thread.run(Thread.java:1474)\r\n","message":"No static resource hello.","path":"/hello"}``
+
+**Build Succes après changement :**
+
+``[INFO] BUILD SUCCESS
+[INFO] ------------------------------------------------------------------------
+[INFO] Total time:  9.914 s
+[INFO] Finished at: 2026-12-02T15:39:03+01:00``
 
