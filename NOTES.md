@@ -1,3 +1,4 @@
+# TP n°1 :
 ## Étape 2 : Dépendances
 
 | artifactId                          | scope   |
@@ -94,3 +95,103 @@ Spring ne va pas trouver HelloController qui est dans un autre sous-package que 
 [INFO] Total time:  9.914 s
 [INFO] Finished at: 2026-12-02T15:39:03+01:00``
 
+# TP n°2 :
+
+## Étape 3 : Clock
+**Prédiction :**
+On n'a pas encore déclaré de Bean Clock donc si je lance il va me dire qu'il est manquant.
+
+**Résultat :**
+```
+Error creating bean with name 'adoptionService' defined in file [C:\Users\lucie\IdeaProjects\bestioles\target\classes\org\sdvm1\bestioles\services\AdoptionService.class]: Unsatisfied dependency expressed through constructor parameter 1: No qualifying bean of type 'java.time.Clock' available: expected at least 1 bean which qualifies as autowire candidate. Dependency annotations: {}
+```
+et 
+```
+***************************
+APPLICATION FAILED TO START
+***************************
+
+Description:
+
+Parameter 1 of constructor in org.sdvm1.bestioles.service.AdoptionService required a bean of type 'java.time.Clock' that could not be found.
+
+
+Action:
+
+Consider defining a bean of type 'java.time.Clock' in your configuration.
+```
+
+**Numéro du paramètre :** ``Parameter 1``, qui correspond au deuxième paramètre du constructeur, Clock clock, car la numérotation commence à 0 (le paramètre 0 est Notifier notifier, qui a bien été trouvé).
+
+
+## Étape 6
+**adoptionService :**
+```
+adoptionService {5} 
+aliases : []
+dependencies [2]
+0 : "emailNotifier"
+1 : "clock"
+type : "org.sdvm1.bestioles.service.AdoptionService"
+```
+
+**clock :**
+```
+clock {5} 
+aliases : []
+dependencies [2]
+0 : "horologeConfig"
+type : "java.time.Clock$SystemClock"
+```
+
+**Explication :**
+clock dépend de horlogeConfig car il est produit par la méthode clock() de HorlogeConfig : Spring doit d'abord créer l'objet HorlogeConfig pour pouvoir appeler cette méthode.
+
+## Étape 7 : SmsNotifier
+
+**Prédiction :**
+On va avoir deux beans Notifier et Spring ne va pas savoir lequel choisir.
+
+**Résultat :**
+```
+***************************
+APPLICATION FAILED TO START
+***************************
+
+Description:
+
+Parameter 0 of constructor in org.sdvm1.bestioles.service.AdoptionService required a single bean, but 2 were found:
+        - emailNotifier: defined in file [C:\Users\lucie\IdeaProjects\bestioles\target\classes\org\sdvm1\bestioles\notif\EmailNotifier.class]
+        - smsNotifier: defined in file [C:\Users\lucie\IdeaProjects\bestioles\target\classes\org\sdvm1\bestioles\notif\SmsNotifier.class]
+
+This may be due to missing parameter name information
+
+Action:
+
+Consider marking one of the beans as @Primary, updating the consumer to accept multiple beans, or using @Qualifier to identify the bean that should be consumed
+
+```
+
+**Explication :**
+Spring sélectionne les beans par type, et EmailNotifier comme SmsNotifier sont des Notifier, les deux peuvent convenir. Faute d'indication (ni @Primary, ni @Qualifier, ni nom de paramètre correspondant), il refuse de choisir et arrête le démarrage.
+
+## Étape 10 
+**Correction :** ajout de @Primary sous @Component dans EmailNotifier.
+
+```
+Started BestiolesApplication in 3.023 seconds (process running for 3.698)
+```
+
+## Étape 11
+
+**Prédiction :**
+On va avoir les beans clock et emailNotifier.
+
+**Résultats :**
+```
+adoptionService {5}
+aliases : []
+dependencies [2]
+0 : "emailNotifier"
+1 : "clock"
+```
