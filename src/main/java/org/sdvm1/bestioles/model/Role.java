@@ -1,0 +1,28 @@
+package org.sdvm1.bestioles.model;
+
+import jakarta.persistence.*;
+
+@Entity
+public class Role {
+
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Integer id;
+
+    @Column(nullable = false, length = 50, unique = true)
+    private String label;
+
+    protected Role(){}
+
+    public Role(String label){
+        this.label=label;
+    }
+
+    public Integer getId() { return id; }
+    public String getLabel() { return label; }
+
+    @Override
+    public String toString() {
+        return "Role{id=" + id + ", label='" + label + "'}";
+    }
+}

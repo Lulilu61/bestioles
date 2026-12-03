@@ -195,3 +195,173 @@ dependencies [2]
 0 : "emailNotifier"
 1 : "clock"
 ```
+
+# TP4 - Mapper l'existant
+
+## Étape 1 : Dépendances
+
+Nombre de dépendances : 7
+
+| artifactId                          | scope              | Case cochée                         |
+|-------------------------------------|--------------------|-------------------------------------|
+| spring-boot-starter-data-jpa        | —                  | Spring Data JPA                     |
+| spring-boot-starter-data-jpa-test   | test               | Spring Data JPA                     |
+| spring-boot-starter-flyway          | —                  | Flyway Migration                    |
+| spring-boot-starter-flyway-test     | test               | Flyway Migration                    |
+| flyway-mysql                        | —                  | Flyway Migration + MariaDB Driver   |
+| mariadb-java-client                 | runtime            | MariaDB Driver                      |
+| spring-boot-docker-compose          | runtime (optional) | Docker Compose Support              |
+
+## Étape 4 : 
+**Colonnes acceptant NULL :**
+- animal.color
+- person.age
+
+**Classes n'ayant pas d'entité :**
+- person_animals
+- persone_role
+
+Ce sont des tables de jointure.
+
+## Étape 5 :
+**Prédiction :**
+l'application démarre. `validate` compare chaque entité
+à sa table, mais il n'y a encore aucune entité, il n'a rien à vérifier, donc rien à refuser. Les tables qui existent sans entité ne le gênent pas.
+
+**Résultat :**
+- Started :
+```
+Started BestiolesApplication in 119.724 seconds (process running for 120.477)
+```
+
+- Flyway :
+```
+2026-12-03T11:58:30.360+01:00  INFO 19004 --- [bestioles] [  restartedMain] org.flywaydb.core.FlywayExecutor         : Database: jdbc:mariadb://127.0.0.1:63082/bestioles?user=bestioles&password=******** (MariaDB 12.3)
+2026-12-03T11:58:30.493+01:00  INFO 19004 --- [bestioles] [  restartedMain] o.f.c.i.s.JdbcTableSchemaHistory         : Schema history table `bestioles`.`flyway_schema_history` does not exist yet
+```
+- DockerCli : Il y a 1644 lignes DockerCli dans la console (je ne vais pas toutes les coller ici du coup).
+
+## Étape 7 :
+
+La commande ``./mvnw.cmd verify`` entraîne un BUILD FAILURE :
+```
+[INFO] 
+[INFO] Results:
+[INFO] 
+[ERROR] Errors: 
+[ERROR]   BestiolesApplicationTests.contextLoads » IllegalState Failed to load ApplicationContext for [WebMergedContextConfiguration@3bd08435 testClass = org.sdvm1.bestioles.BestiolesApplicationTests, locations = [], classes = [org.sdvm1.bestioles.BestiolesApplication], contextInitializerClasses = [], activeProfiles = [], propertySourceDescriptors = [], propertySourceProperties = ["org.springframework.boot.test.context.SpringBootTestContextBootstrapper=true"], contextCustomizers = [org.springframework.boot.test.context.PropertyMappingContextCustomizer@0, org.springframework.boot.test.context.filter.ExcludeFilterContextCustomizer@1bc715b8, org.springframework.boot.test.json.DuplicateJsonObjectContextCustomizerFactory$DuplicateJsonObjectContextCustomizer@40258c2f, org.springframework.boot.test.autoconfigure.OnFailureConditionReportContextCustomizerFactory$OnFailureConditionReportContextCustomizer@16f7b4af, org.springframework.test.context.support.DynamicPropertiesContextCustomizer@0, org.springframework.boot.micrometer.metrics.test.autoconfigure.MetricsContextCustomizerFactory$MetricsContextCustomizer@1f, org.springframework.boot.webmvc.test.autoconfigure.WebDriverContextCustomizer@24fb6a80, org.springframework.boot.web.server.context.SpringBootTestRandomPortContextCustomizer@6722db6e, org.springframework.boot.test.context.SpringBootTestAnnotation@69c53151], resourceBasePath = "src/main/webapp", contextLoader = org.springframework.boot.test.context.SpringBootContextLoader, parent = null]
+[INFO] 
+[ERROR] Tests run: 1, Failures: 0, Errors: 1, Skipped: 0
+[INFO] 
+[INFO] ------------------------------------------------------------------------
+[ERROR] BUILD FAILURE
+[INFO] ------------------------------------------------------------------------
+[INFO] Total time:  26.589 s
+[INFO] Finished at: 2026-12-03T14:01:09+01:00
+[INFO] ------------------------------------------------------------------------
+[ERROR] Failed to execute goal org.apache.maven.plugins:maven-surefire-plugin:3.6.1:test (default-test) on project bestioles: 
+[ERROR] 
+[ERROR] See C:\Users\lucie\IdeaProjects\bestioles\target\surefire-reports for the individual test results.
+[ERROR] See dump files (if any exist) [date].dump, [date]-jvmRun[N].dump and [date].dumpstream.
+[ERROR] -> [Help 1]
+[ERROR] 
+[ERROR] To see the full stack trace of the errors, re-run Maven with the -e switch.
+[ERROR] Re-run Maven using the -X switch to enable full debug logging.
+[ERROR] 
+[ERROR] For more information about the errors and possible solutions, please read the following articles:
+[ERROR] [Help 1] http://cwiki.apache.org/confluence/display/MAVEN/MojoFailureException
+```
+
+**Cause :**
+Pendant les tests, Docker Compose Support est désactivé par défaut, MariaDB n'est donc pas lancé et aucune URL de base n'est fournie. Spring ne peut pas choisir de driver et l'application ne démarre pas. Avec spring-boot:run, c'est Docker Compose qui fournit cette URL.
+
+## Étape 8 :
+
+le fait de nommer la colonne color "couleur" n'empêche pas le build mais on récupère une erreur :
+```
+Error creating bean with name 'entityManagerFactory' defined in class path resource [org/springframework/boot/hibernate/autoconfigure/HibernateJpaConfiguration.class]: Unable to build Hibernate SessionFactory  [persistence unit: default] ; nested exception is org.hibernate.tool.schema.spi.SchemaManagementException: Schema validation: missing column [couleur] in table [animal]
+
+Caused by: org.hibernate.tool.schema.spi.SchemaManagementException: Schema validation: missing column [couleur] in table [animal]
+```
+
+## Étape 9 :
+1er lancement ``./mvnw.cmd spring-boot:run`` :
+```
+FlywayExecutor : Database: jdbc:mariadb://127.0.0.1:60057/bestioles?user=bestioles&password=******** (MariaDB 12.3)
+```
+```
+docker compose port mariadb 3306                                               
+0.0.0.0:59216                  
+```
+
+2ème lancement ``./mvnw.cmd spring-boot:run`` :
+
+```
+FlywayExecutor: Database: jdbc:mariadb://127.0.0.1:65106/bestioles?user=bestioles&password=******** (MariaDB 12.3)
+```
+```
+docker compose port mariadb 3306
+0.0.0.0:65106
+```
+
+**Explication :**
+C'est Docker Compose Support qui fournit l'URL à chaque démarrage, avec le bon port.
+
+## Étape 10 : flyway_schema_history
+
+**Commande :**
+```text
+docker compose exec mariadb mariadb -ubestioles -pbestioles bestioles -e "select version, description, checksum, installed_on, success from flyway_schema_history"
+```
+
+**Résultat :**
+```text
++---------+-------------+------------+---------------------+---------+
+| version | description | checksum   | installed_on        | success |
++---------+-------------+------------+---------------------+---------+
+| 1       | schema      |  798508587 | 2026-12-03 10:58:31 |       1 |
+| 2       | donnees     | 1985602614 | 2026-12-03 10:58:31 |       1 |
++---------+-------------+------------+---------------------+---------+
+```
+
+**Écart sur `installed_on` :** les migrations ont été exécutées vers 11:58 à l'heure
+de ma machine, mais `installed_on` indique 10:58. MariaDB tourne dans le conteneur
+en UTC, alors que ma machine est à l'heure de Paris (UTC+1 en hiver) : la base a
+enregistré l'heure UTC, d'où une heure de retard.
+
+## Étape 11 :
+Commande :
+```text
+./mvnw.cmd spring-boot:run "-Dspring-boot.run.arguments=--server.port=8080 --spring.jpa.hibernate.ddl-auto=update"
+```
+Résultat :
+```text
+HHH000489: No JTA platform available (set 'hibernate.transaction.jta.platform' to enable JTA platform integration)
+Hibernate: alter table if exists animal add column couleur varchar(50)
+```
+**Explication :**
+
+En production, update aurait ajouté une colonne couleur vide et l'application l'aurait lue : toutes les couleurs auraient semblé perdues, sans aucune erreur. La base aurait gardé l'ancienne colonne color avec les vraies données, devenue inutilisée, parce que update ajoute mais ne renomme, ne copie et ne supprime jamais rien.
+
+## Étape 12 :
+Dans Person → passage de ``private Integer age;`` à ``private String age;``
+**Résultat :**
+```text
+ Schema validation: wrong column type encountered in column [age] in table [person]; found [int (Types#INTEGER)], but expecting [varchar(255) (Types#VARCHAR)]
+```
+
+## Étape 13 :
+
+Arrêt du conteneur via ``docker compose down -v``
+
+Relance via `` ./mvnw.cmd spring-boot:run ``
+
+```text
+Migrating schema `bestioles` to version "1 - schema"
+Migrating schema `bestioles` to version "2 - donnees"
+```
+
+Arrêt puis relance :
+```text
+Schema `bestioles` is up to date. No migration necessary.
+```
