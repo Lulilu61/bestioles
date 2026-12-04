@@ -2,6 +2,8 @@ package org.sdvm1.bestioles.model;
 
 import jakarta.persistence.*;
 
+import java.time.LocalDate;
+
 @Entity
 public class Animal {
     @Id
@@ -21,6 +23,8 @@ public class Animal {
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     private Species species;
 
+    private LocalDate vaccine;
+
     protected  Animal(){}
 
     public  Animal(String name, Sex sex, String color, Species species){
@@ -35,6 +39,7 @@ public class Animal {
     public Sex getSex() { return sex; }
     public String getColor() { return color; }
     public Species getSpecies() { return species; }
+    public LocalDate getVaccine() { return vaccine; }
 
     @Override
     public String toString() {

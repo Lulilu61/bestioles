@@ -410,3 +410,28 @@ Commande :
 ## Étape 7:
 
 La requête JPQL est analysée par Hibernate au démarrage, quand Spring Data crée le repository : Hibernate connaît les entités et voit que Person n'a pas de champ nom, donc l'application refuse de démarrer. La requête native, elle, n'est pas analysée : Hibernate la transmet telle quelle à MariaDB. Seule la base connaît ses colonnes, et elle ne voit la faute qu'au moment où la requête lui est réellement envoyée, donc à l'exécution.
+
+# TP7 :
+
+**Commande :**
+```text
+docker compose exec mariadb mariadb -ubestioles -pbestioles bestioles -e "select (select count(*) from animal) animaux, (select count(*) from person) personnes, (select count(*) from person_animals) adoptions; select version, description, checksum, success from flyway_schema_history"
+```
+
+**Résultat :**
+```text
++---------+-----------+-----------+
+| animaux | personnes | adoptions |
++---------+-----------+-----------+
+|       7 |         4 |         7 |
++---------+-----------+-----------+
+```
+
+```text
+| version | description | checksum   | success |
++---------+-------------+------------+---------+
+| 1       | schema      |  798508587 |       1 |
+| 2       | donnees     | 1985602614 |       1 |
++---------+-------------+------------+---------+
+```
+
