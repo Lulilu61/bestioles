@@ -195,6 +195,16 @@ dependencies [2]
 0 : "emailNotifier"
 1 : "clock"
 ```
+# TP 03
+
+## Étape 1 : Dépendances ajoutées
+Dépendance ajoutée :
+```text
+ <dependency>
++         <groupId>org.springframework.boot</groupId>
++         <artifactId>spring-boot-starter-validation</artifactId>
++ </dependency>
+```
 
 # TP4 - Mapper l'existant
 
@@ -365,3 +375,38 @@ Arrêt puis relance :
 ```text
 Schema `bestioles` is up to date. No migration necessary.
 ```
+
+# TP5
+
+## Étape 2
+
+Commande :
+```text
+./mvnw.cmd spring-boot:run "-Dspring-boot.run.profiles=requetes"
+```
+# TP 05
+
+## Étape 4:
+
+**Prédiction :** oui il faudra une jointure pour lire findBySpecies(Chat)
+
+| # | Méthode et arguments | Résultat affiché | SQL relevé dans le journal |
+| - | -------------------- | ---------------- | -------------------------- |
+| 1 | `findFirstByCommonName(Chat)` | `Optional[Species{id=1, commonName ='Chat'}]` | `select s1_0.id,s1_0.common_name,s1_0.latin_name from species s1_0 where s1_0.common_name=? limit ?` |
+| 2 | `findByLatinNameContainingIgnoreCase(LUPUS)` | `[Species{id=2, commonName ='Chien'}]` | `select s1_0.id,s1_0.common_name,s1_0.latin_name from species s1_0 where upper(s1_0.latin_name) like upper(?) escape '\\'` |
+| 3 | `findByLastNameOrFirstName(Martin, Karim)` | `[Person{id=2, firstName='Lea', lastName='Martin'}, Person{id=3, firstName='Karim', lastName='Benali'}]` | `select p1_0.id,p1_0.active,p1_0.age,p1_0.firstname,p1_0.lastname,p1_0.login,p1_0.mdp from person p1_0 where p1_0.lastname=? or p1_0.firstname=?` |
+| 4 | `findByAgeGreaterThanEqual(30)` | `[Person{id=1, firstName='Henri', lastName='Lamarque'}, Person{id=3, firstName='Karim', lastName='Benali'}]` | `select p1_0.id,p1_0.active,p1_0.age,p1_0.firstname,p1_0.lastname,p1_0.login,p1_0.mdp from person p1_0 where p1_0.age>=?` |
+| 5 | `findByActiveTrue()` | `[Person{id=1, firstName='Henri', lastName='Lamarque'}, Person{id=2, firstName='Lea', lastName='Martin'}, Person{id=3, firstName='Karim', lastName='Benali'}, Person{id=4, firstName='Sofia', lastName='Rossi'}]` | `select p1_0.id,p1_0.active,p1_0.age,p1_0.firstname,p1_0.lastname,p1_0.login,p1_0.mdp from person p1_0 where p1_0.active=true` |
+| 6 | `findBySpecies(Chat)` | `[Animal{id=2, name='Mia'}, Animal{id=4, name='Nala'}, Animal{id=7, name='Tigrou'}]` | `select a1_0.id,a1_0.color,a1_0.name,a1_0.sex,a1_0.species_id from animal a1_0 where a1_0.species_id=?` |
+| 7 | `findBySpeciesCommonName(Lapin)` | `[Animal{id=3, name='Caramel'}, Animal{id=6, name='Pomme'}]` | `select a1_0.id,a1_0.color,a1_0.name,a1_0.sex,a1_0.species_id from animal a1_0 join species s1_0 on s1_0.id=a1_0.species_id where s1_0.common_name=?` |
+| 8 | `findByColorIn([Roux, Gris])` | `[Animal{id=3, name='Caramel'}, Animal{id=6, name='Pomme'}]` | `select a1_0.id,a1_0.color,a1_0.name,a1_0.sex,a1_0.species_id from animal a1_0 where a1_0.color in (?,?)` |
+| 9 | `countBySex(F)` | `3` | `select count(a1_0.id) from animal a1_0 where a1_0.sex=?` |
+| 10 | `findByCommonNameLike(C%)` | `[Species{id=1, commonName ='Chat'}, Species{id=2, commonName ='Chien'}]` | `select s1_0.id,s1_0.common_name,s1_0.latin_name from species s1_0 where s1_0.common_name like replace(?,'\\','\\\\')` |
+| 11 | `findByAgeEntreTriees(25, 40` | `[Person{id=4, firstName='Sofia', lastName='Rossi'}, Person{id=3, firstName='Karim', lastName='Benali'}]` | `select p1_0.id,p1_0.active,p1_0.age,p1_0.firstname,p1_0.lastname,p1_0.login,p1_0.mdp from person p1_0 where p1_0.age between ? and ? order by p1_0.age` |
+| 12 | `findByNameStartingWithNatif(Ca)` | `[Animal{id=3, name='Caramel'}]` | `select * from animal where name like concat(?, '%')` |
+
+**Vérification :** pas de jointure pour findBySpecies : la clé étrangère species_id de animal contient déjà l'identifiant de l'espèce passée en paramètre, donc Hibernate compare directement species_id à cet identifiant. La jointure n'apparaît que pour findBySpeciesCommonName, qui filtre sur une colonne de species.
+
+## Étape 7:
+
+La requête JPQL est analysée par Hibernate au démarrage, quand Spring Data crée le repository : Hibernate connaît les entités et voit que Person n'a pas de champ nom, donc l'application refuse de démarrer. La requête native, elle, n'est pas analysée : Hibernate la transmet telle quelle à MariaDB. Seule la base connaît ses colonnes, et elle ne voit la faute qu'au moment où la requête lui est réellement envoyée, donc à l'exécution.
