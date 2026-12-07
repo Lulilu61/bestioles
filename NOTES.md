@@ -435,3 +435,117 @@ docker compose exec mariadb mariadb -ubestioles -pbestioles bestioles -e "select
 +---------+-------------+------------+---------+
 ```
 
+# TP8 - Spring Data REST
+
+## Étape 1: dépendances ajoutées:
+
+```text
+ <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-data-rest</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-data-rest-test</artifactId>
+            <scope>test</scope>
+        </dependency>
+```
+
+## Étape 2: 
+
+**Prédiction :**
+Le fait d'avoir ajouté la dépendance crée automatiquement, pour chacun, une API complète : GET, POST, PUT, PATCH, DELETE, et même une URL pour chaque requête dérivée, mais va tout exposer sans distinction.
+
+**Résultat :**
+Spring Data REST crée une URL pour chaque repository, nommée d'après l'entité, en minuscules et au pluriel anglais (sauf profile): species, roles, animals, persons et profile.
+```text
+{
+  "_links" : {
+    "species" : {
+      "href" : "http://localhost:8080/species{?page,size,sort*}",
+      "templated" : true
+    },
+    "roles" : {
+      "href" : "http://localhost:8080/roles{?page,size,sort*}",
+      "templated" : true
+    },
+    "animals" : {
+      "href" : "http://localhost:8080/animals{?page,size,sort*}",
+      "templated" : true
+    },
+    "persons" : {
+      "href" : "http://localhost:8080/persons{?page,size,sort*}",
+      "templated" : true
+    },
+    "profile" : {
+      "href" : "http://localhost:8080/profile"
+    }
+  }
+}
+```
+
+La commande `curl.exe localhost:8080/persons/3` donne :
+```text
+{
+  "_links" : {
+    "self" : {
+      "href" : "http://localhost:8080/persons/3"
+    },
+    "person" : {
+      "href" : "http://localhost:8080/persons/3"
+    },
+    "animals" : {
+      "href" : "http://localhost:8080/persons/3/animals"
+    }
+  },
+  "firstName" : "Karim",
+  "lastName" : "Benali",
+  "age" : 35,
+  "login" : "kbenali",
+  "active" : true
+}
+```
+Aucun de ces champs ne devraient être visibles pour n'importe qui, en particulier le login, un utilisateur mal intentionné pourrait se servir de n'importe laquelle de ces informations.
+
+## Étape 3 :
+
+Dans application.yaml, ajout de :
+```text
+  data:
+    rest:
+      base-path: /api
+      default-page-size: 5
+      max-page-size: 50
+      return-body-on-create: true
+```
+
+## Étape 4:
+Ajout de l'annotation `@RepositoryRestResource(path = "animaux", collectionResourceRel = "animaux", itemResourceRel = "animal")` sur AnimalRepository.
+`curl.exe -i localhost:8080/api/animaux`
+→ Erreur 500 : `IllegalStateException: Ambiguous search mapping detected; Both public abstract org.springframework.data.domain.Slice org.sdvm1.bestioles.repository.AnimalRepository.findBySpeciesCommonName`
+
+L'erreur vient du fait que dans AnimalRepository j'ai deux méthodes findBySpeciesCommonName, l'une des deux ayant une pagination. Java accepte la surcharge mais Spring Data REST doit calculer toutes les URL de recherche, et c'est là qu'il tombe sur l'ambiguïté. Toute la ressource animaux est donc bloquée.
+
+**Correction :**
+Ajout de `@RestResource(path = "findBySpeciesCommonNamePagine", rel = "findBySpeciesCommonNamePagine")
+` sur la méthode `findBySpeciesCommonName` ayant une pagination.
+
+## Étape 6 :
+Ajout de l'annotation @JsonIgnore sur le champ password de Person.java.
+Mais au TP 4, Person n'avait déjà pas de getter pour le mot de passe (bonne pratique), justement pour qu'il ne puisse pas être lu de l'extérieur. Sans getPassword(), Jackson ne voit pas ce champ, et il ne le met pas dans le JSON donc même sans l'annotation, le password n'apparaîssait pas dans le résultat de la requête.
+
+## Étape 7:
+
+### Ce qui fuit encore
+
+| Ce qui fuit ou manque | Requête | Statut et extrait |
+| --------------------- | ------- | ----------------- |
+| (cours) Le login est visible par n'importe qui | `curl.exe -i localhost:8080/api/persons/3` | status: 200 - `"login" : "kbenali",`|
+| L'API décrit tous les champs de ses entités (profil ALPS) | `curl.exe -i localhost:8080/api/profile/persons` | status 200 - liste des méthodes|
+| L'API publie les noms des méthodes Java de ses repositories | `curl.exe -i localhost:8080/api/animaux/search` | status 200 - liste des méthodes de recherche des animaux (ex: findBySpecies) |
+| La liste de tous les beans internes est publique | `curl.exe -i localhost:8080/actuator/beans` | status 200 - beans {441} → renvoie la liste complète de tous les beans que Spring a créés au démarrage|
+| Les rôles de sécurité sont exposés | `curl.exe -i localhost:8080/api/roles` | status 200 - renvoie la liste des rôles|
+| Une valeur invalide révèle les types Java dans le message | `curl.exe -i -X POST localhost:8080/api/animaux -H "Content-Type: application/json" -d "@requete-test/animal-sexe-invalide.json"` | status 400 -"message" : "JSON parse error: Cannot deserialize value of type `org.sdvm1.bestioles.model.Sex` from String \"X\": not one of the values accepted for Enum class: [M, F]"|
+| (cours) N'importe qui peut modifier une personne | `curl.exe -i -X PATCH localhost:8080/api/persons/3 -H "Content-Type: application/json" -d "@requete-test/patch-login.json"` | status 200 - "login" : "pirate",|
+| N'importe qui peut créer une espèce | `curl.exe -i -X POST localhost:8080/api/species -H "Content-Type: application/json" -d "@requete-test/espece-dragon.json"` | status 201 - "commonName" : "Dragon", "latinName" : "Draco fictivus"|
+| N'importe qui peut supprimer une personne | `curl.exe -i -X DELETE localhost:8080/api/persons/4` | status 200 - "firstName" : "Sofia","lastName" : "Rossi",...|

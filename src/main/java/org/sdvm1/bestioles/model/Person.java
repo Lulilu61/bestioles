@@ -1,5 +1,6 @@
 package org.sdvm1.bestioles.model;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.*;
 
 import java.util.AbstractSet;
@@ -24,6 +25,7 @@ public class Person {
     @Column(nullable = false, length = 50, unique = true)
     private String login;
 
+    @JsonIgnore
     @Column(name = "mdp", nullable = false, length = 100)
     private String password;
 
