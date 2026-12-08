@@ -1,12 +1,9 @@
 package org.sdvm1.bestioles.service;
 
-import org.springframework.http.HttpStatus;
-import org.springframework.web.bind.annotation.ResponseStatus;
+public class AnimalNotFoundException extends RuntimeException {
 
-@ResponseStatus(HttpStatus.NOT_FOUND)
-public class AnimalNotFoundException extends RuntimeException{
-
-    public  AnimalNotFoundException(Integer id){
-        super("Aucun animal d'identifiant "+id);
+    public AnimalNotFoundException(Integer id) {
+        super("Aucun animal d'identifiant " + id);
     }
+
 }

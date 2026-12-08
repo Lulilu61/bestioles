@@ -619,3 +619,31 @@ AnimalForm, avec @NotBlank sur name porte la règle "Un animal a un nom"
 | `GET /api/animaux/99`         |  404 |  500  |   404            |
 | `DELETE /api/animaux/99`      |  404  |  204    |   404          |
 | `DELETE /api/animaux/1`       |  500   |  500   |                  |
+
+# TP10 
+
+## 1 : Format des erreurs
+**Prédiction :**
+Aucune idée de la forme que ça va prendre mais `curl.exe -i -X POST localhost:8080/api/animaux -H "Content-Type: application/json" -d "@requete-test/animal-invalide.json"` est une exception standard de Spring MVC contrairement à`curl.exe -i localhost:8080/api/animaux/99` qui est géré par @ResponseStatus.
+
+`curl.exe -i -X POST localhost:8080/api/animaux -H "Content-Type: application/json" -d "@requete-test/animal-invalide.json"` 
+→ HTTP/1.1 400
+Content-Type: application/problem+json
+
+`curl.exe -i localhost:8080/api/animaux/99`
+→ HTTP/1.1 404
+Content-Type: application/json
+
+## Étape 3:
+
+
+| Commande                       | Code obtenu | Erreur obtenue | 
+| ----------------------------- | ----- | ------ |
+| `curl.exe -i -X POST localhost:8080/api/animaux -H "Content-Type: application/json" -H "Accept-Language: fr" -d "@requete-test/animal-invalide.json"`        |  400 | `{"detail":"Invalid request content.","status":400,"title":"Données invalides","type":"https://bestioles.sebsy.org/erreurs/donnees-invalides","erreurs":{"name":"ne doit pas être vide","sex":"ne doit pas être nul"}}`|
+| `curl.exe -i -X POST localhost:8080/api/animaux -H "Content-Type: application/json" -H "Accept-Language: en" -d "@requete-test/animal-invalide.json"`  |  400  | `{"detail":"Invalid request content.","status":400,"title":"Données invalides","type":"https://bestioles.sebsy.org/erreurs/donnees-invalides","erreurs":{"name":"must not be blank","sex":"must not be null"}}`|
+| `curl.exe -i -X POST localhost:8080/api/animaux -H "Content-Type: application/json" -d "@requete-test/animal-invalide.json"` |  400   | `{"detail":"Invalid request content.","status":400,"title":"Données invalides","type":"https://bestioles.sebsy.org/erreurs/donnees-invalides","erreurs":{"name":"ne doit pas être vide","sex":"ne doit pas être nul"}}`|
+
+## Étape 4
+
+
+

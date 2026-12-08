@@ -59,6 +59,9 @@ public class AnimalService {
     public void supprimer(Integer id) {
         Animal animal = animals.findById(id)
                 .orElseThrow(() -> new AnimalNotFoundException(id));
+        if (animals.aUnProprietaire(id)) {
+            throw new AnimalAdopteException(animal.getName());
+        }
         animals.delete(animal);
     }
 
