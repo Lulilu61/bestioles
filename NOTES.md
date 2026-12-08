@@ -549,3 +549,73 @@ Mais au TP 4, Person n'avait déjà pas de getter pour le mot de passe (bonne pr
 | (cours) N'importe qui peut modifier une personne | `curl.exe -i -X PATCH localhost:8080/api/persons/3 -H "Content-Type: application/json" -d "@requete-test/patch-login.json"` | status 200 - "login" : "pirate",|
 | N'importe qui peut créer une espèce | `curl.exe -i -X POST localhost:8080/api/species -H "Content-Type: application/json" -d "@requete-test/espece-dragon.json"` | status 201 - "commonName" : "Dragon", "latinName" : "Draco fictivus"|
 | N'importe qui peut supprimer une personne | `curl.exe -i -X DELETE localhost:8080/api/persons/4` | status 200 - "firstName" : "Sofia","lastName" : "Rossi",...|
+
+# TP9 : API CRUD
+
+## Étape 4:
+
+**Prédiction :**
+L'application devrait tourner mais sans exposer toutes les informations comme c'était le cas avant.
+
+**Commandes :**
+
+`curl.exe localhost:8080/api/animaux/1` → `{"id":1,"name":"Rex","sex":"M","color":"Fauve","espece":"Chien"}`
+
+``curl.exe "localhost:8080/api/animaux?page=0&size=2"`` → `[{"id":3,"name":"Caramel","sex":"M","color":"Roux","espece":"Lapin"},{"id":2,"name":"Mia","sex":"F","color":"Noir","espece":"Chat"},{"id":4,"name":"Nala","sex":"F","color":"Tigré","espece":"Chat"},{"id":5,"name":"Oscar","sex":"M","color":null,"espece":"Chien"},{"id":6,"name":"Pomme","sex":"F","color":"Gris","espece":"Lapin"},{"id":1,"name":"Rex","sex":"M","color":"Fauve","espece":"Chien"},{"id":7,"name":"Tigrou","sex":"M","color":"Tigré","espece":"Chat"}]`
+
+``curl.exe localhost:8080/api/animaux/search`` → status 400 - `.MethodArgumentTypeMismatchException: Method parameter 'id': Failed to convert value of type 'java.lang.String' to required type 'java.lang.Integer'; For input string: \"search\"\r\n\tat org.springframework.web.method.annotation.`
+
+``curl.exe localhost:8080/api`` → ```text
+{
+  "_links" : {
+    "species" : {
+      "href" : "http://localhost:8080/api/species{?page,size,sort*}",
+      "templated" : true
+    },
+    "persons" : {
+      "href" : "http://localhost:8080/api/persons{?page,size,sort*}",
+      "templated" : true
+    },
+    "roles" : {
+      "href" : "http://localhost:8080/api/roles{?page,size,sort*}",
+      "templated" : true
+    },
+    "animaux" : {
+      "href" : "http://localhost:8080/api/animaux{?page,size,sort*}",
+      "templated" : true
+    },
+    "profile" : {
+      "href" : "http://localhost:8080/api/profile"
+    }
+  }
+}```
+
+``curl.exe -i -X PATCH localhost:8080/api/persons/3 -H "Content-Type: application/json" -d "@patch-login.json"`` → `curl: Failed to open patch-login.json                                   
+curl: option -d: error encountered when reading a file
+curl: try 'curl --help' for more information` 
+
+## Étape 5
+
+**Commande :**`./mvnw.cmd spring-boot:run "-Dspring-boot.run.arguments=--server.port=8080 --spring.data.rest.detection-strategy=annotated"`
+
+**Résultat :**
+``curl.exe -i localhost:8080/api`` expose animaux et profile.
+``curl.exe -i localhost:8080/api/persons/2`` donne une erreur 404
+``curl.exe -i localhost:8080/api/profile`` expose self et animaux
+
+## Étape 6
+`curl.exe -i localhost:8080/api` donne erreur 404
+`curl.exe -i localhost:8080/api/profile` donne erreur 404
+
+AnimalForm, avec @NotBlank sur name porte la règle "Un animal a un nom"
+
+## Étape 7 : les codes
+
+| Requête                       | Prévu | Obtenu | Après correction |
+| ----------------------------- | ----- | ------ | ---------------- |
+| `GET /api/animaux/1`          |  200 |  200 |                  |
+| `POST /api/animaux` (Filou)   |  201  |  201  |                  |
+| `DELETE /api/animaux/<Filou>` |  204   |  204    |                  |
+| `GET /api/animaux/99`         |  404 |  500  |   404            |
+| `DELETE /api/animaux/99`      |  404  |  204    |   404          |
+| `DELETE /api/animaux/1`       |  500   |  500   |                  |
